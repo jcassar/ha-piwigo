@@ -9,7 +9,7 @@
           "api_key": "API key"
         },
         "data_description": {
-          "url": "The gallery's address, as you open it in a browser, such as https://photos.example.com.",
+          "url": "The gallery's address, as you open it in a browser, such as {example_url}.",
           "api_key": "The key from your Piwigo profile, pkid-…:… (Piwigo shows the secret only once)."
         }
       },
