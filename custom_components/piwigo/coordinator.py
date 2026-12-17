@@ -8,7 +8,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,16 +21,29 @@ from .api import MAX_PER_PAGE, PiwigoAuthError, PiwigoClient, PiwigoError
 from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN, EVENT_MAX_PHOTOS, EVENT_NEW_PHOTOS, LOGGER, SIZES, UPDATE_INTERVAL
 
 
-def parse_datetime(value: Any) -> datetime | None:
-    """A Piwigo date-time ("2026-12-17 09:28:21", the server's time), in Home Assistant's time zone."""
+def parse_datetime(value: Any, tz: tzinfo | None = None) -> datetime | None:
+    """A Piwigo date-time ("2026-12-17 09:28:21", the server's clock), in the server's time zone tz (Home Assistant's
+    when unknown)."""
     if not isinstance(value, str) or not value.strip():
         return None
     parsed = dt_util.parse_datetime(value.strip().replace(" ", "T", 1))
     if parsed is None:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
+        parsed = parsed.replace(tzinfo=tz or dt_util.get_default_time_zone())
     return parsed
+
+
+def server_timezone(current: Any) -> tzinfo | None:
+    """Piwigo's time zone, from its clock (pwg.session.getStatus: current_datetime) against ours, to the quarter
+    hour. Piwigo writes its dates without a zone, often in UTC. None when the clock cannot be read."""
+    parsed = dt_util.parse_datetime(str(current or "").strip().replace(" ", "T", 1))
+    if parsed is None:
+        return None
+    minutes = round((parsed.replace(tzinfo=UTC) - dt_util.utcnow()).total_seconds() / 900) * 15
+    if abs(minutes) > 14 * 60:
+        return None
+    return timezone(timedelta(minutes=minutes))
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -67,7 +80,7 @@ class Album:
         }
 
 
-def to_album(raw: dict[str, Any]) -> Album:
+def to_album(raw: dict[str, Any], tz: tzinfo | None = None) -> Album:
     """An album from Piwigo's JSON."""
     name = str(raw.get("name") or "").strip()
     parent = raw.get("id_uppercat")
@@ -79,7 +92,7 @@ def to_album(raw: dict[str, Any]) -> Album:
         photos=_int(raw.get("nb_images")),
         total=_int(raw.get("total_nb_images"), _int(raw.get("nb_images"))),
         sub_albums=_int(raw.get("nb_categories")),
-        last_upload=parse_datetime(raw.get("max_date_last") or raw.get("date_last")),
+        last_upload=parse_datetime(raw.get("max_date_last") or raw.get("date_last"), tz),
         url=raw.get("url") or None,
         thumbnail=raw.get("tn_url") or None,
     )
@@ -125,7 +138,7 @@ class Photo:
         }
 
 
-def to_photo(raw: dict[str, Any]) -> Photo:
+def to_photo(raw: dict[str, Any], tz: tzinfo | None = None) -> Photo:
     """A photo from Piwigo's JSON."""
     cats = raw.get("categories")
     if isinstance(cats, dict):  # older Piwigo wrapped the list
@@ -136,8 +149,8 @@ def to_photo(raw: dict[str, Any]) -> Photo:
         id=_int(raw.get("id")),
         name=str(raw.get("name") or file).strip(),
         file=file,
-        date_available=parse_datetime(raw.get("date_available")),
-        date_creation=parse_datetime(raw.get("date_creation")),
+        date_available=parse_datetime(raw.get("date_available"), tz),
+        date_creation=parse_datetime(raw.get("date_creation"), tz),
         page_url=raw.get("page_url") or None,
         thumbnail=derivative(raw, "thumb"),
         albums=albums,
@@ -183,22 +196,28 @@ class PiwigoCoordinator(DataUpdateCoordinator[PiwigoData]):
         super().__init__(hass, LOGGER, config_entry=entry, name=DOMAIN, update_interval=UPDATE_INTERVAL)
         self.client = client
         self.last_photo_id: int | None = None  # the newest photo seen: newer ones fire the event
+        self.server_tz: tzinfo | None = None  # Piwigo's time zone, from its clock
 
     async def _async_update_data(self) -> PiwigoData:
         try:
             status = await self.client.async_get_status()
-            albums = [to_album(raw) for raw in await self.client.async_albums()]
+            tz = self.server_tz = server_timezone(status.get("current_datetime")) or self.server_tz
+            albums = [to_album(raw, tz) for raw in await self.client.async_albums()]
             latest, total = await self.client.async_images(order="date_available desc, id desc", per_page=1)
-            # "Today" as Piwigo's clock says, so the count matches its own dates.
-            now = str(status.get("current_datetime") or "") or dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
-            _, today = await self.client.async_images(per_page=1, min_date_available=f"{now[:10]} 00:00:00")
+            # Since Home Assistant's midnight, written on Piwigo's clock.
+            midnight = dt_util.start_of_local_day()
+            if tz is not None:
+                midnight = midnight.astimezone(tz)
+            _, today = await self.client.async_images(
+                per_page=1, min_date_available=midnight.strftime("%Y-%m-%d %H:%M:%S")
+            )
             # New photos: those with a higher ID than the highest seen (IDs only grow; dates can be set back).
             top, _ = await self.client.async_images(order="id desc", per_page=1)
             top_id = to_photo(top[0]).id if top else None
             new: list[Photo] = []
             if top_id is not None and self.last_photo_id is not None and top_id > self.last_photo_id:
                 recent, _ = await self.client.async_images(order="id desc", per_page=MAX_PER_PAGE)
-                new = [p for p in map(to_photo, recent) if p.id > self.last_photo_id]
+                new = [p for p in (to_photo(raw, tz) for raw in recent) if p.id > self.last_photo_id]
         except PiwigoAuthError as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except PiwigoError as err:
@@ -208,7 +227,7 @@ class PiwigoCoordinator(DataUpdateCoordinator[PiwigoData]):
                 translation_placeholders={"error": str(err)},
             ) from err
         data = PiwigoData(
-            photos=total, albums=albums, latest=to_photo(latest[0]) if latest else None, uploads_today=today
+            photos=total, albums=albums, latest=to_photo(latest[0], tz) if latest else None, uploads_today=today
         )
         if new:
             self._fire_new_photos(data, new)

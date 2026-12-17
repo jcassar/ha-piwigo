@@ -42,10 +42,11 @@ async def test_setup(hass: HomeAssistant, setup_integration: MockConfigEntry) ->
     assert entry.state is ConfigEntryState.LOADED
     assert state(hass, entry, "sensor", "photos").state == "4"
     assert state(hass, entry, "sensor", "albums").state == "4"
-    assert state(hass, entry, "sensor", "uploads_today").state == "2"
+    # Since Home Assistant's midnight (US/Pacific: 08:00 on Piwigo's UTC clock): the 08:00 photo, not the 07:00 one.
+    assert state(hass, entry, "sensor", "uploads_today").state == "1"
     assert state(hass, entry, "sensor", "version").state == "16.5.0"
     latest = state(hass, entry, "sensor", "latest_upload")
-    assert latest.state.startswith("2026-12-17T")
+    assert latest.state == "2026-12-17T08:00:00+00:00"  # Piwigo's 08:00, read as UTC
     assert latest.attributes["id"] == 101  # the newest by date, not by ID
     assert latest.attributes["name"] == "The tree"
     assert latest.attributes["album_names"] == ["Family / Christmas 2026"]

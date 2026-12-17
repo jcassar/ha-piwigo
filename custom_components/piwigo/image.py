@@ -71,7 +71,7 @@ class PiwigoRandomPhoto(PiwigoEntity, ImageEntity):
         if not images:
             self.photo, self._url = None, None
         else:
-            self.photo = to_photo(images[0])
+            self.photo = to_photo(images[0], self.coordinator.server_tz)
             self._url = client.local_url(derivative(images[0], self._size))
         self._cache = None
         self._attr_image_last_updated = dt_util.utcnow()

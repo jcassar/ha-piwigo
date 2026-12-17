@@ -185,6 +185,12 @@ def piwigo(aioclient_mock: AiohttpClientMocker) -> FakePiwigo:
 
 
 @pytest.fixture(autouse=True)
+def piwigo_clock(freezer: Any) -> None:
+    """Now is NOW on Piwigo's clock, which runs in UTC (Home Assistant's tests run in US/Pacific)."""
+    freezer.move_to(f"{NOW}+00:00")
+
+
+@pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: Any) -> None:
     """Lets Home Assistant load the integration from custom_components."""
     return

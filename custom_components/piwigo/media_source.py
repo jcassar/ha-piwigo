@@ -125,7 +125,8 @@ class PiwigoMediaSource(MediaSource):
     async def _browse_album(self, entry: PiwigoConfigEntry, album_id: int | None, *, root: bool = False) -> BrowseMediaSource:
         client = entry.runtime_data.client
         try:
-            albums = [to_album(raw) for raw in await client.async_albums(album_id, recursive=False)]
+            tz = entry.runtime_data.coordinator.server_tz
+            albums = [to_album(raw, tz) for raw in await client.async_albums(album_id, recursive=False)]
             photos: list[dict[str, Any]] = []
             if album_id is not None:
                 page = 0
@@ -158,7 +159,7 @@ class PiwigoMediaSource(MediaSource):
             for album in albums
         ]
         for raw in photos[:MAX_BROWSE]:
-            photo = to_photo(raw)
+            photo = to_photo(raw, tz)
             video = _is_video(photo.file)
             children.append(
                 BrowseMediaSource(

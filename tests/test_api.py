@@ -25,7 +25,7 @@ from custom_components.piwigo.api import (
     normalize_url,
     valid_api_key,
 )
-from custom_components.piwigo.coordinator import derivative, parse_datetime, to_album, to_photo
+from custom_components.piwigo.coordinator import derivative, parse_datetime, server_timezone, to_album, to_photo
 
 from .conftest import KEY, PICTURE, URL, WS, FakePiwigo
 
@@ -194,3 +194,14 @@ def test_parsing() -> None:
     assert (album.id, album.name, album.fullname, album.parent, album.photos, album.total) == (7, "A", "A", None, 0, 0)
     photo = to_photo({"id": 3, "file": "a.jpg", "categories": {"category": [{"id": "2"}]}, "width": None})
     assert (photo.name, photo.albums, photo.width) == ("a.jpg", [2], None)
+
+
+def test_server_timezone() -> None:
+    """Piwigo's zone from its clock against ours (frozen at 2026-12-17 09:00 UTC), to the quarter hour."""
+    assert server_timezone("2026-12-17 09:00:04").utcoffset(None).total_seconds() == 0
+    assert server_timezone("2026-12-17 03:00:00").utcoffset(None).total_seconds() == -6 * 3600
+    assert server_timezone("2026-12-17 14:44:00").utcoffset(None).total_seconds() == 5.75 * 3600
+    assert server_timezone("2026-12-19 09:00:00") is None  # a clock that far off is not a zone
+    assert server_timezone(None) is None
+    utc = server_timezone("2026-12-17 09:00:00")
+    assert parse_datetime("2026-12-17 08:00:00", utc).isoformat() == "2026-12-17T08:00:00+00:00"
