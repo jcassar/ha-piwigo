@@ -25,6 +25,11 @@ changing every few minutes (you pick how often, and how large). Put it in a pict
 The **Next random photo** action changes it right away.
 [Devices and entities](https://github.com/jcassar/ha-piwigo/blob/main/docs/entities.md)
 
+**🎞️ A photo frame card.** The *Piwigo photo frame* card turns a dashboard, or a wall tablet, into a digital
+photo frame: random photos of the albums you choose, changing on their own with a cross-fade, with their name,
+date and album. Tap for the next one, or the one before. It comes with the integration: nothing to add by hand.
+[The frame card](https://github.com/jcassar/ha-piwigo/blob/main/docs/frame-card.md)
+
 **📺 Every album in the Media panel.** Browse your albums and sub-albums in Home Assistant's **Media** panel, and
 play a photo or a video on a Chromecast, a smart TV or any media player that shows pictures.
 
@@ -73,6 +78,7 @@ sensors, the random photo's albums, and the upload key.
   covers the usual suspects; for the rest, [open an issue](https://github.com/jcassar/ha-piwigo/issues).
 - **Documentation:** [installation](https://github.com/jcassar/ha-piwigo/blob/main/docs/installation.md),
   [entities](https://github.com/jcassar/ha-piwigo/blob/main/docs/entities.md),
+  [the frame card](https://github.com/jcassar/ha-piwigo/blob/main/docs/frame-card.md),
   [actions and the event](https://github.com/jcassar/ha-piwigo/blob/main/docs/actions.md),
   [troubleshooting](https://github.com/jcassar/ha-piwigo/blob/main/docs/troubleshooting.md).
 - **Contributing:** start with the [development guide](https://github.com/jcassar/ha-piwigo/blob/main/docs/development.md).

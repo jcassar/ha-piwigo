@@ -16,15 +16,20 @@ from homeassistant.helpers.typing import ConfigType
 from .api import PiwigoAuthError, PiwigoClient, PiwigoError
 from .const import CONF_UPLOAD_KEY, DOMAIN
 from .coordinator import PiwigoConfigEntry, PiwigoCoordinator, PiwigoRuntime
+from .frontend import async_register_frontend
 from .services import async_setup_services
+from .websocket import async_register_websocket
 
 PLATFORMS: list[Platform] = [Platform.IMAGE, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Registers the actions (piwigo.upload, piwigo.next_random_photo)."""
+    """Registers the actions (piwigo.upload, piwigo.next_random_photo), and the frame card with its websocket
+    commands and photo view."""
     async_setup_services(hass)
+    async_register_websocket(hass)
+    await async_register_frontend(hass)
     return True
 
 

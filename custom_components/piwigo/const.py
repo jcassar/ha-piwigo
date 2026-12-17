@@ -34,3 +34,9 @@ SIZES = ["square", "thumb", "2small", "xsmall", "small", "medium", "large", "xla
 
 # Uploads go through Piwigo's pwg.images.addSimple, which needs an admin or webmaster.
 UPLOAD_STATUSES = {"admin", "webmaster"}
+
+# The frame card (frontend/piwigo-frame-card.js), and the photos it shows, through Home Assistant at signed addresses.
+FRAME_CARD_URL = "/piwigo/piwigo-frame-card.js"
+PHOTO_URL = "/api/piwigo/photo/{entry_id}/{image_id}/{size}"
+PHOTO_URL_LIFETIME = timedelta(hours=6)  # how long a signed photo address works
+PHOTO_URLS_KEPT = 500  # (photo, size) -> picture address, remembered from the random picks

@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import Any
@@ -195,6 +196,8 @@ class PiwigoRuntime:
     version: str | None
     coordinator: PiwigoCoordinator
     upload_client: PiwigoClient | None = None  # with the admin's key, when the options give one
+    # (photo ID, size) -> its picture's address on the gallery, from the frame card's random picks, the newest last.
+    photo_urls: OrderedDict[tuple[int, str], str] = field(default_factory=OrderedDict)
 
 
 type PiwigoConfigEntry = ConfigEntry[PiwigoRuntime]

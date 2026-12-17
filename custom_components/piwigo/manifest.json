@@ -3,7 +3,10 @@
   "name": "Piwigo",
   "after_dependencies": [
     "camera",
-    "media_source"
+    "frontend",
+    "http",
+    "media_source",
+    "websocket_api"
   ],
   "codeowners": [
     "@jcassar"
@@ -15,5 +18,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/jcassar/ha-piwigo/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.2.0"
 }
