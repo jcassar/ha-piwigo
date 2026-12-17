@@ -98,6 +98,19 @@ def to_album(raw: dict[str, Any], tz: tzinfo | None = None) -> Album:
     )
 
 
+def with_fullnames(albums: list[Album]) -> list[Album]:
+    """Each album's full name ("Pets / Brie"), from its parents' names."""
+    by_id = {album.id: album for album in albums}
+    for album in albums:
+        names, parent, seen = [album.name], album.parent, {album.id}
+        while parent is not None and parent in by_id and parent not in seen:
+            seen.add(parent)
+            names.insert(0, by_id[parent].name)
+            parent = by_id[parent].parent
+        album.fullname = " / ".join(names)
+    return albums
+
+
 def derivative(raw: dict[str, Any], size: str) -> str | None:
     """A photo's picture at a Piwigo size (thumb, xlarge ...), or the nearest larger, else the original."""
     derivatives = raw.get("derivatives") if isinstance(raw.get("derivatives"), dict) else {}
@@ -202,7 +215,7 @@ class PiwigoCoordinator(DataUpdateCoordinator[PiwigoData]):
         try:
             status = await self.client.async_get_status()
             tz = self.server_tz = server_timezone(status.get("current_datetime")) or self.server_tz
-            albums = [to_album(raw, tz) for raw in await self.client.async_albums()]
+            albums = with_fullnames([to_album(raw, tz) for raw in await self.client.async_albums()])
             latest, total = await self.client.async_images(order="date_available desc, id desc", per_page=1)
             # Since Home Assistant's midnight, written on Piwigo's clock.
             midnight = dt_util.start_of_local_day()

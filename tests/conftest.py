@@ -40,16 +40,16 @@ def derivatives(stem: str) -> dict[str, Any]:
 
 
 ALBUMS: list[dict[str, Any]] = [
-    {"id": 1, "name": "Family", "fullname": "Family", "id_uppercat": None, "nb_images": 0, "total_nb_images": 3,
+    {"id": 1, "name": "Family", "id_uppercat": None, "nb_images": 0, "total_nb_images": 3,
      "nb_categories": 2, "date_last": None, "max_date_last": "2026-12-17 08:00:00",
      "url": f"{URL}/index.php?/category/1", "tn_url": f"{URL}/i.php?/upload/2026/12/one-th.jpg"},
-    {"id": 2, "name": "Christmas 2026", "fullname": "Family / Christmas 2026", "id_uppercat": "1", "nb_images": 2,
+    {"id": 2, "name": "Christmas 2026", "id_uppercat": "1", "nb_images": 2,
      "total_nb_images": 2, "nb_categories": 0, "date_last": "2026-12-17 08:00:00",
      "max_date_last": "2026-12-17 08:00:00", "url": f"{URL}/index.php?/category/2", "tn_url": None},
-    {"id": 3, "name": "Summer", "fullname": "Family / Summer", "id_uppercat": "1", "nb_images": 1,
+    {"id": 3, "name": "Summer", "id_uppercat": "1", "nb_images": 1,
      "total_nb_images": 1, "nb_categories": 0, "date_last": "2026-07-04 12:00:00",
      "max_date_last": "2026-07-04 12:00:00", "url": f"{URL}/index.php?/category/3", "tn_url": None},
-    {"id": 4, "name": "Ranch", "fullname": "Ranch", "id_uppercat": None, "nb_images": 2, "total_nb_images": 2,
+    {"id": 4, "name": "Ranch", "id_uppercat": None, "nb_images": 2, "total_nb_images": 2,
      "nb_categories": 0, "date_last": "2026-12-17 07:00:00", "max_date_last": "2026-12-17 07:00:00",
      "url": f"{URL}/index.php?/category/4", "tn_url": None},
 ]

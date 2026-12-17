@@ -151,7 +151,7 @@ class PiwigoClient:
         """The albums the key can see: every one (recursive), or the direct children of parent (0 or None: root)."""
         result = await self.call(
             "pwg.categories.getList",
-            {"cat_id": parent or None, "recursive": recursive, "fullname": True, "thumbnail_size": "thumb"},
+            {"cat_id": parent or None, "recursive": recursive, "thumbnail_size": "thumb"},
         )
         cats = result.get("categories") if isinstance(result, dict) else None
         if isinstance(cats, dict):  # older Piwigo wrapped the list
