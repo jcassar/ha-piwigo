@@ -275,12 +275,12 @@ class PiwigoFrameCard extends HTMLElement {
         if (!this._queue.length) await this._fill();
         while (this._queue.length) {
           const photo = this._queue.shift();
-          if (await this._load(photo)) {
+          if (await (photo.ready || this._load(photo))) {
             this._history.push(photo);
             if (this._history.length > FRAME_HISTORY) this._history.shift();
             this._index = this._history.length - 1;
             this._show(photo, true);
-            if (this._queue.length < 2) this._fill();
+            this._preload();
             return;
           }
         }
@@ -368,7 +368,16 @@ class PiwigoFrameCard extends HTMLElement {
       // Back on the page after a while: a new photo at once.
       if (Date.now() - (this._shownAt || 0) > this._config.interval * 1000) return void this._next();
     }
-    this._timer = setTimeout(() => this._next(), this._config.interval * 1000);
+    // Counted from when the photo appeared, so the time the next one takes to load is not added to the interval.
+    const wait = this._config.interval * 1000 - (Date.now() - (this._shownAt || Date.now()));
+    this._timer = setTimeout(() => this._next(), Math.max(1000, wait));
+  }
+
+  /** Loads the next photo while this one shows, so the change comes on time; more photos when few are left. */
+  async _preload() {
+    if (this._queue.length < 3) await this._fill();
+    const next = this._queue[0];
+    if (next && this._fresh(next) && !next.ready) next.ready = this._load(next);
   }
 
   _stop() {
