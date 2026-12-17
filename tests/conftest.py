@@ -101,6 +101,7 @@ class FakePiwigo:
         self.images = copy.deepcopy(IMAGES)
         self.fail: dict[str, tuple[int, str]] = {}
         self.uploads: list[Any] = []
+        self.completed: list[tuple[str, str]] = []  # (image_id, category_id) of pwg.images.uploadCompleted
 
     def _descendants(self, album_id: int) -> set[int]:
         out = {album_id}
@@ -157,6 +158,11 @@ class FakePiwigo:
             if not found:
                 return {"stat": "fail", "err": 404, "message": "image_id not found"}
             return {"stat": "ok", "result": found[0]}
+        if method == "pwg.images.uploadCompleted":  # empties the lounge: the photo goes to its album
+            if key != ADMIN_KEY and self.status["status"] not in ("admin", "webmaster"):
+                return {"stat": "fail", "err": 401, "message": "Access denied"}
+            self.completed.append((query.get("image_id"), query.get("category_id")))
+            return {"stat": "ok", "result": {"moved_from_lounge": [], "category": {"id": query.get("category_id")}}}
         if method == "pwg.images.addSimple":
             if key != ADMIN_KEY and self.status["status"] not in ("admin", "webmaster"):
                 return {"stat": "fail", "err": 401, "message": "Access denied"}

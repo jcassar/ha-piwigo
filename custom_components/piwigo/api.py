@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
+from .const import LOGGER
+
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 UPLOAD_TIMEOUT = aiohttp.ClientTimeout(total=300)
 # A photo larger than this is not fetched (the derivatives HA asks for are well under).
@@ -259,7 +261,20 @@ class PiwigoClient:
             form.add_field("tags", ",".join(tags))
         form.add_field("image", content, filename=filename, content_type=content_type)
         result = await self.call("pwg.images.addSimple", form=form, timeout=UPLOAD_TIMEOUT)
-        return result if isinstance(result, dict) else {}
+        result = result if isinstance(result, dict) else {}
+        if result.get("image_id"):
+            await self.async_upload_completed(int(result["image_id"]), album)
+        return result
+
+    async def async_upload_completed(self, image_id: int, album: int) -> None:
+        """Tells Piwigo the upload is over (pwg.images.uploadCompleted, admin only), as its own uploader does. Piwigo
+        13 and newer first put new photos in a waiting zone, the lounge, and add them to their albums only then, or
+        after 5 minutes (lounge_max_duration); until then the photo is in no album and no list shows it. When this
+        call fails, the photo still reaches its album after those 5 minutes."""
+        try:
+            await self.call("pwg.images.uploadCompleted", {"image_id": image_id, "category_id": album})
+        except PiwigoError as err:
+            LOGGER.warning("Photo %s uploaded; Piwigo will add it to album %s within 5 minutes: %s", image_id, album, err)
 
 
 def _json(text: str) -> Any:

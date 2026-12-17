@@ -167,9 +167,14 @@ async def test_upload(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) 
     """pwg.images.addSimple as a multipart POST, the method in the address so the key header is taken."""
     client = PiwigoClient(async_get_clientsession(hass), URL, KEY)
     aioclient_mock.post(WS, json={"stat": "ok", "result": {"image_id": 7, "url": f"{URL}/picture.php?/7"}})
+    aioclient_mock.get(WS, json={"stat": "ok", "result": {"moved_from_lounge": [{"image_id": "7", "category_id": "4"}]}})
     result = await client.async_upload(PICTURE, "door.jpg", "image/jpeg", 4, name="Door", comment="Hi", tags=["a", "b"])
     assert result == {"image_id": 7, "url": f"{URL}/picture.php?/7"}
-    method, url, data, headers = aioclient_mock.mock_calls[-1]
+    # Then pwg.images.uploadCompleted, so Piwigo takes the photo out of its lounge into the album.
+    method, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert url.query["method"] == "pwg.images.uploadCompleted" and headers["X-PIWIGO-API"] == KEY
+    assert url.query["image_id"] == "7" and url.query["category_id"] == "4"
+    method, url, data, headers = aioclient_mock.mock_calls[-2]
     assert method.lower() == "post" and url.query["method"] == "pwg.images.addSimple"
     assert isinstance(data, aiohttp.FormData) and headers["X-PIWIGO-API"] == KEY
     fields = {f[0]["name"]: f[2] for f in data._fields}

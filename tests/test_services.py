@@ -52,6 +52,23 @@ async def test_upload_file(hass: HomeAssistant, piwigo: FakePiwigo, uploader: Mo
     fields = _fields(piwigo.uploads[-1])
     assert fields["category"] == "4" and fields["name"] == "Front door" and fields["tags"] == "door,camera"
     assert fields["image"] == PICTURE
+    # The upload is then completed, so Piwigo puts the photo in its album at once (not after 5 minutes in its lounge).
+    assert piwigo.completed == [("200", "4")]
+
+
+async def test_upload_not_completed(
+    hass: HomeAssistant, piwigo: FakePiwigo, uploader: MockConfigEntry, tmp_path: Path, caplog
+) -> None:
+    """When Piwigo refuses to complete the upload, the photo is still uploaded: it reaches its album later."""
+    photo = tmp_path / "door.jpg"
+    photo.write_bytes(PICTURE)
+    hass.config.allowlist_external_dirs = {str(tmp_path)}
+    piwigo.fail["pwg.images.uploadCompleted"] = (403, "Invalid security token")
+    result = await hass.services.async_call(
+        DOMAIN, "upload", {"album_id": 4, "file": str(photo)}, blocking=True, return_response=True
+    )
+    assert result["image_id"] == 200
+    assert "Piwigo will add it to album 4 within 5 minutes" in caplog.text
 
 
 async def test_upload_camera(hass: HomeAssistant, piwigo: FakePiwigo, uploader: MockConfigEntry) -> None:
