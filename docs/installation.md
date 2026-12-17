@@ -6,10 +6,12 @@ which came with version 16.
 
 ## 1. Install the integration
 
-### With HACS
+### From the Marketplace
 
-Open **HACS → ⋮ → Custom repositories**, add `https://github.com/jcassar/ha-piwigo` with the type
-**Integration**, then open **Piwigo**, select **Download**, and restart Home Assistant.
+[![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jcassar&repository=ha-piwigo&category=integration)
+
+Or by hand: open **Marketplace**, choose **Add from link**, and enter `https://github.com/jcassar/ha-piwigo`.
+Then open **Piwigo** and select **Install**, and restart Home Assistant.
 
 ### By hand
 
