@@ -95,6 +95,15 @@ class PiwigoRandomPhoto(PiwigoEntity, ImageEntity):
         return content
 
     @property
+    def entity_picture(self) -> str | None:
+        """Home Assistant's address for the picture, changed with each photo: the address alone stays the same from
+        one photo to the next, and browsers then keep showing the photo they cached."""
+        url = super().entity_picture
+        if url is None or self._attr_image_last_updated is None:
+            return url
+        return f"{url}&v={int(self._attr_image_last_updated.timestamp() * 1000)}"
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         if self.photo is None:
             return None

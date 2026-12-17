@@ -65,6 +65,11 @@ async def test_random_photo(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get(image).state != first
+    # ... and its picture's address changes with it, so browsers do not keep showing the cached photo.
+    picture = hass.states.get(image).attributes["entity_picture"]
+    assert picture != state.attributes["entity_picture"] and "&v=" in picture
+    resp = await client.get(picture)
+    assert resp.status == HTTPStatus.OK
 
 
 async def test_next_random_photo_action(hass: HomeAssistant, piwigo: FakePiwigo, config_entry: MockConfigEntry) -> None:
