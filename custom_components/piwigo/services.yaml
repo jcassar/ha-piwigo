@@ -1,0 +1,38 @@
+upload:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: piwigo
+    album_id:
+      required: true
+      example: 12
+      selector:
+        number:
+          min: 1
+          mode: box
+    file:
+      example: /media/snapshots/door.jpg
+      selector:
+        text:
+    camera:
+      selector:
+        entity:
+          domain: camera
+    name:
+      selector:
+        text:
+    comment:
+      selector:
+        text:
+          multiline: true
+    tags:
+      selector:
+        text:
+          multiple: true
+
+next_random_photo:
+  target:
+    entity:
+      integration: piwigo
+      domain: image

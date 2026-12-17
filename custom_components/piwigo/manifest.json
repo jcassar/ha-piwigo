@@ -1,0 +1,19 @@
+{
+  "domain": "piwigo",
+  "name": "Piwigo",
+  "after_dependencies": [
+    "camera",
+    "media_source"
+  ],
+  "codeowners": [
+    "@jcassar"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/jcassar/ha-piwigo",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/jcassar/ha-piwigo/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,37 @@
+{
+  "entity": {
+    "image": {
+      "random_photo": {
+        "default": "mdi:image-multiple"
+      }
+    },
+    "sensor": {
+      "photos": {
+        "default": "mdi:image-multiple-outline"
+      },
+      "albums": {
+        "default": "mdi:folder-multiple-image"
+      },
+      "latest_upload": {
+        "default": "mdi:image-plus-outline"
+      },
+      "uploads_today": {
+        "default": "mdi:cloud-upload-outline"
+      },
+      "version": {
+        "default": "mdi:information-outline"
+      },
+      "album": {
+        "default": "mdi:folder-image"
+      }
+    }
+  },
+  "services": {
+    "upload": {
+      "service": "mdi:image-plus"
+    },
+    "next_random_photo": {
+      "service": "mdi:image-refresh"
+    }
+  }
+}

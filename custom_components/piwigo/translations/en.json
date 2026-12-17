@@ -1,0 +1,203 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Piwigo",
+        "description": "Make an API key in Piwigo 16 or later, signed in as the user Home Assistant should read the gallery as (a user that sees only the albums you want in Home Assistant is best): your profile, **API keys > New key**. Paste the whole key, ID and secret: `pkid-…:…`.",
+        "data": {
+          "url": "URL",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "url": "The gallery's address, as you open it in a browser, such as https://photos.example.com.",
+          "api_key": "The key from your Piwigo profile, pkid-…:… (Piwigo shows the secret only once)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New Piwigo API key",
+        "description": "Piwigo at {url} refused the API key: it expired or was revoked. Make a new one for the same user (your profile, API keys) and paste it here.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Piwigo",
+        "description": "A new address or API key for the same Piwigo user.",
+        "data": {
+          "url": "URL",
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "That is not a web address (http:// or https://).",
+      "invalid_key_format": "That is not a Piwigo API key: it looks like pkid-20261217-…:… (ID, colon, secret).",
+      "invalid_auth": "Piwigo refused the API key. Check it was copied whole, and that it has not expired or been revoked.",
+      "cannot_connect": "Piwigo did not answer at that address.",
+      "not_piwigo": "Something answered, but not Piwigo's web service (ws.php). Check the address.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This Piwigo user is already set up.",
+      "reauth_successful": "The new API key works.",
+      "reconfigure_successful": "Saved.",
+      "wrong_user": "That API key is for another Piwigo user."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Piwigo options",
+        "description": "Albums with their own sensor, the random photo, and uploads.",
+        "data": {
+          "album_sensors": "Album sensors",
+          "random_albums": "Random photo albums",
+          "random_interval": "Random photo interval",
+          "random_size": "Random photo size",
+          "upload_api_key": "Upload API key"
+        },
+        "data_description": {
+          "album_sensors": "Each album chosen gets a sensor with its photo count, sub-albums included.",
+          "random_albums": "Where the random photo comes from, sub-albums included. None: every album the API key sees.",
+          "random_interval": "How often the random photo changes.",
+          "random_size": "The size Piwigo makes the random photo at. xlarge suits a tablet; large loads faster.",
+          "upload_api_key": "Only for the piwigo.upload action: an API key of an admin or webmaster (Piwigo lets no one else add photos). The key above can stay a low-privilege user's. Leave empty to turn uploads off."
+        }
+      }
+    },
+    "error": {
+      "invalid_key_format": "That is not a Piwigo API key: it looks like pkid-20261217-…:… (ID, colon, secret).",
+      "invalid_auth": "Piwigo refused that API key.",
+      "upload_not_admin": "That key's user is not an admin or webmaster, so Piwigo would refuse its uploads.",
+      "cannot_connect": "Piwigo did not answer.",
+      "not_piwigo": "Piwigo's web service did not answer as expected.",
+      "unknown": "Unexpected error."
+    }
+  },
+  "selector": {
+    "size": {
+      "options": {
+        "square": "Square (120 px)",
+        "thumb": "Thumbnail (144 px)",
+        "2small": "XXS (240 px)",
+        "xsmall": "XS (432 px)",
+        "small": "S (576 px)",
+        "medium": "M (792 px)",
+        "large": "L (1008 px)",
+        "xlarge": "XL (1224 px)",
+        "xxlarge": "XXL (1656 px)",
+        "3xlarge": "3XL (2016 px)",
+        "4xlarge": "4XL (2592 px)"
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "random_photo": {
+        "name": "Random photo"
+      }
+    },
+    "sensor": {
+      "photos": {
+        "name": "Photos",
+        "unit_of_measurement": "photos"
+      },
+      "albums": {
+        "name": "Albums",
+        "unit_of_measurement": "albums"
+      },
+      "latest_upload": {
+        "name": "Latest upload"
+      },
+      "uploads_today": {
+        "name": "Uploads today",
+        "unit_of_measurement": "photos"
+      },
+      "version": {
+        "name": "Piwigo version"
+      },
+      "album": {
+        "name": "Album {album}",
+        "unit_of_measurement": "photos"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Piwigo refused the API key (expired or revoked)."
+    },
+    "cannot_connect": {
+      "message": "Could not reach Piwigo: {error}"
+    },
+    "update_failed": {
+      "message": "Could not read the gallery: {error}"
+    },
+    "entry_not_found": {
+      "message": "No Piwigo gallery is set up (or loaded) with that ID."
+    },
+    "entry_ambiguous": {
+      "message": "More than one Piwigo gallery is set up: say which one with config_entry_id."
+    },
+    "upload_needs_admin": {
+      "message": "Uploads need an admin's API key: add one in the integration's options (Upload API key)."
+    },
+    "upload_refused": {
+      "message": "Piwigo refused the upload: the upload API key expired, was revoked, or its user is no longer an admin."
+    },
+    "upload_failed": {
+      "message": "The upload failed: {error}"
+    },
+    "file_not_allowed": {
+      "message": "Home Assistant may not read {file}: add its folder to allowlist_external_dirs."
+    },
+    "file_unreadable": {
+      "message": "Could not read {file}: {error}"
+    },
+    "file_too_large": {
+      "message": "That file is larger than 100 MB."
+    },
+    "snapshot_failed": {
+      "message": "Could not take a snapshot from {entity_id}: {error}"
+    }
+  },
+  "services": {
+    "upload": {
+      "name": "Upload a photo",
+      "description": "Adds a photo to a Piwigo album: a file Home Assistant can read, or a camera's snapshot. Needs an admin's API key (the integration's options).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gallery",
+          "description": "The Piwigo gallery. Can be left out when only one is set up."
+        },
+        "album_id": {
+          "name": "Album ID",
+          "description": "The album's number, as in its address (…/index.php?/category/12) or the album sensors' album_id."
+        },
+        "file": {
+          "name": "File",
+          "description": "A file's path, in a folder of allowlist_external_dirs, such as /media/snapshots/door.jpg. Give this or a camera."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "A camera whose snapshot is uploaded. Give this or a file."
+        },
+        "name": {
+          "name": "Title",
+          "description": "The photo's title in Piwigo. Default: the file's name."
+        },
+        "comment": {
+          "name": "Description",
+          "description": "The photo's description."
+        },
+        "tags": {
+          "name": "Tags",
+          "description": "Tags for the photo (made in Piwigo when new)."
+        }
+      }
+    },
+    "next_random_photo": {
+      "name": "Next random photo",
+      "description": "Shows another random photo now."
+    }
+  }
+}
