@@ -51,9 +51,14 @@ async def test_not_registered_without_frontend(hass: HomeAssistant) -> None:
 
 async def test_card_served(hass: HomeAssistant, frame: MockConfigEntry, hass_client) -> None:
     client = await hass_client()
-    resp = await client.get("/piwigo/piwigo-frame-card.js")
+    resp = await client.get("/piwigo/piwigo-frame-card.js?v=1")
     assert resp.status == HTTPStatus.OK
     assert "piwigo-frame-card" in await resp.text()
+    # Browsers must ask each time, so an update reaches them on a refresh; unchanged, a 304.
+    assert resp.headers["Cache-Control"] == "no-cache" and resp.content_type == "text/javascript"
+    etag = resp.headers["ETag"]
+    resp = await client.get("/piwigo/piwigo-frame-card.js", headers={"If-None-Match": etag})
+    assert resp.status == HTTPStatus.NOT_MODIFIED
 
 
 async def test_galleries(hass: HomeAssistant, frame: MockConfigEntry, hass_ws_client) -> None:
