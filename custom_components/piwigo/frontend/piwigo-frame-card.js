@@ -110,8 +110,11 @@ class PiwigoFrameCard extends HTMLElement {
     if (config.aspect_ratio && frameRatio(config.aspect_ratio) === null) {
       throw new Error("aspect_ratio: like 16:9, 4:3 or 1.5");
     }
-    const changed = !this._config || ["entry", "albums", "size"].some((k) => String(this._config[k]) !== String(config[k]));
-    this._config = { ...config, interval, size, fit, albums: frameAlbums(config.albums) };
+    const next = { ...config, interval, size, fit, albums: frameAlbums(config.albums) };
+    // Only another gallery, other albums or another size start over; the rest keeps the photos and history.
+    const source = (c) => JSON.stringify([c.entry || "", c.albums, c.size]);
+    const changed = !this._config || source(this._config) !== source(next);
+    this._config = next;
     if (changed) {
       this._queue = [];
       this._history = [];
