@@ -21,7 +21,7 @@ The card comes with the integration: Home Assistant loads it in every dashboard,
 3. Save.
 
 <p align="center">
-  <img width="420" alt="The frame card's editor: an Albums field with two albums picked by name, then Seconds between photos, Photo size, Fit and Aspect ratio, and switches for the caption and the slow zoom." src="https://raw.githubusercontent.com/jcassar/ha-piwigo/main/images/screenshot_editor.png">
+  <img width="397" alt="The frame card's editor: an Albums field with two albums picked by name, then Seconds between photos, Photo size, Fit and Aspect ratio, and switches for the caption and the slow zoom." src="https://raw.githubusercontent.com/jcassar/ha-piwigo/main/images/screenshot_editor.png">
 </p>
 
 For a full-screen frame, put it alone in a view of type **Panel (single card)**, and leave the aspect ratio empty:
