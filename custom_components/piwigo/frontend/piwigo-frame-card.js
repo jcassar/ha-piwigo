@@ -7,10 +7,13 @@
  *   interval: 30          # optional: seconds between photos (5 to 86400)
  *   size: xlarge          # optional: Piwigo size: medium, large, xlarge, xxlarge, 3xlarge, 4xlarge
  *   fit: contain          # optional: contain (whole photo, blurred copy behind) or cover (fills the card, cropped)
- *   aspect_ratio: 16:9    # optional: the card's shape (16:9, 4:3, 1:1, 1.5 ...); without it the card fills its
- *                         #   place (a panel view, a section's rows), else 4:3
+ *   aspect_ratio: 16:9    # optional: the card's shape (16:9, 4:3, 1:1, 1.5 ...); without it (or auto) the card
+ *                         #   fills its place (a panel view, a section's rows), else 4:3
  *   caption: true         # optional: false to hide the photo's name, date and album
  *   ken_burns: false      # optional: true for a slow zoom on each photo
+ *
+ * Everything can be set in the card's visual editor (piwigo-frame-card-editor, below): the albums are picked by
+ * name from the gallery (piwigo/galleries); YAML works as well.
  *
  * A tap on the right side shows the next photo, on the left side the one before; the photo's name opens it in
  * Piwigo. Photos come over the websocket (piwigo/random_photos), a few at a time, each loaded before it is shown, at
@@ -52,50 +55,12 @@ function frameAlbums(value) {
 
 class PiwigoFrameCard extends HTMLElement {
   static getStubConfig() {
-    return { interval: 30, fit: "contain", caption: true };
+    return { interval: 30, size: "xlarge", fit: "contain", caption: true };
   }
 
-  static getConfigForm() {
-    return {
-      schema: [
-        { name: "entry", selector: { config_entry: { integration: "piwigo" } } },
-        { name: "albums", selector: { text: {} } },
-        {
-          type: "grid",
-          name: "",
-          schema: [
-            { name: "interval", selector: { number: { min: 5, max: 86400, step: 5, mode: "box", unit_of_measurement: "s" } } },
-            { name: "size", selector: { select: { mode: "dropdown", options: FRAME_SIZES } } },
-            {
-              name: "fit",
-              selector: {
-                select: {
-                  mode: "dropdown",
-                  options: [
-                    { value: "contain", label: "Whole photo" },
-                    { value: "cover", label: "Fill the card" },
-                  ],
-                },
-              },
-            },
-            { name: "aspect_ratio", selector: { text: {} } },
-          ],
-        },
-        { name: "caption", selector: { boolean: {} } },
-        { name: "ken_burns", selector: { boolean: {} } },
-      ],
-      computeLabel: (s) =>
-        ({
-          entry: "Gallery",
-          albums: "Album IDs (comma separated; empty for every album)",
-          interval: "Seconds between photos",
-          size: "Photo size",
-          fit: "Fit",
-          aspect_ratio: "Aspect ratio (16:9, 4:3, 1:1; empty to fill a panel)",
-          caption: "Show the name, date and album",
-          ken_burns: "Slow zoom",
-        })[s.name],
-    };
+  /** The card's visual editor (piwigo-frame-card-editor): albums picked by name, from the gallery itself. */
+  static getConfigElement() {
+    return document.createElement("piwigo-frame-card-editor");
   }
 
   setConfig(config) {
@@ -107,6 +72,7 @@ class PiwigoFrameCard extends HTMLElement {
     if (!FRAME_SIZES.includes(size)) throw new Error(`size: one of ${FRAME_SIZES.join(", ")}`);
     const fit = config.fit ?? "contain";
     if (!["contain", "cover"].includes(fit)) throw new Error("fit: contain or cover");
+    if (config.aspect_ratio === "auto") config = { ...config, aspect_ratio: undefined };
     if (config.aspect_ratio && frameRatio(config.aspect_ratio) === null) {
       throw new Error("aspect_ratio: like 16:9, 4:3 or 1.5");
     }
@@ -384,6 +350,155 @@ class PiwigoFrameCard extends HTMLElement {
     clearTimeout(this._timer);
     this._timer = null;
   }
+}
+
+const FRAME_RATIOS = [
+  { value: "auto", label: "Auto: fill its place (4:3 in a masonry view)" },
+  { value: "16:9", label: "16:9 (wide)" },
+  { value: "4:3", label: "4:3" },
+  { value: "3:2", label: "3:2" },
+  { value: "1:1", label: "1:1 (square)" },
+  { value: "3:4", label: "3:4 (portrait)" },
+  { value: "9:16", label: "9:16 (tall)" },
+];
+
+const FRAME_LABELS = {
+  entry: "Gallery",
+  albums: "Albums",
+  interval: "Seconds between photos",
+  size: "Photo size",
+  fit: "Fit",
+  aspect_ratio: "Aspect ratio",
+  caption: "Show the name, date and album",
+  ken_burns: "Slow zoom on each photo",
+};
+
+const FRAME_HELPERS = {
+  albums: "Their sub-albums are included. Leave empty for every album the integration's key can see.",
+  interval: "From 5 seconds to a day.",
+  size: "xlarge suits most tablets; xxlarge or larger for a TV.",
+  fit: "Whole photo shows it all on a blurred copy of itself; Fill the card crops it.",
+  aspect_ratio: "Type another ratio, such as 21:9, if you need one.",
+};
+
+/** The frame card's visual editor: Home Assistant's ha-form, with the gallery's albums to pick by name. */
+class PiwigoFrameCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+    if (first) this._loadGalleries();
+  }
+
+  async _loadGalleries() {
+    try {
+      const res = await this._hass.connection.sendMessagePromise({ type: "piwigo/galleries" });
+      this._galleries = res.galleries || [];
+      this._error = this._galleries.length ? "" : "No Piwigo gallery is set up: add the Piwigo integration first.";
+    } catch (err) {
+      this._galleries = [];
+      this._error = `The albums could not be read: ${err?.message || err}`;
+    }
+    this._render();
+  }
+
+  _gallery() {
+    const list = this._galleries || [];
+    const wanted = this._config?.entry;
+    return list.find((g) => wanted && (g.entry_id === wanted || g.title === wanted)) || list[0];
+  }
+
+  _schema() {
+    const gallery = this._gallery();
+    const albums = (gallery?.albums || []).map((a) => ({ value: String(a.id), label: `${a.name} (${a.photos})` }));
+    const known = new Set(albums.map((a) => a.value));
+    for (const id of frameAlbums(this._config?.albums)) {
+      if (!known.has(String(id))) albums.push({ value: String(id), label: `Album #${id} (not found)` });
+    }
+    const schema = [];
+    if ((this._galleries || []).length > 1) {
+      schema.push({
+        name: "entry",
+        selector: { select: { mode: "dropdown", options: this._galleries.map((g) => ({ value: g.entry_id, label: g.title })) } },
+      });
+    }
+    schema.push(
+      { name: "albums", selector: { select: { multiple: true, mode: "dropdown", options: albums } } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "interval", selector: { number: { min: 5, max: 86400, step: 5, mode: "box", unit_of_measurement: "s" } } },
+          { name: "size", selector: { select: { mode: "dropdown", options: FRAME_SIZES } } },
+          {
+            name: "fit",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "contain", label: "Whole photo" },
+                  { value: "cover", label: "Fill the card" },
+                ],
+              },
+            },
+          },
+          { name: "aspect_ratio", selector: { select: { mode: "dropdown", custom_value: true, options: FRAME_RATIOS } } },
+        ],
+      },
+      { name: "caption", selector: { boolean: {} } },
+      { name: "ken_burns", selector: { boolean: {} } },
+    );
+    return schema;
+  }
+
+  _render() {
+    if (!this._config) return;
+    if (!this._form) {
+      this._alert = document.createElement("ha-alert");
+      this._alert.setAttribute("alert-type", "warning");
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => FRAME_LABELS[s.name] ?? s.name;
+      this._form.computeHelper = (s) => FRAME_HELPERS[s.name];
+      this._form.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
+      this.append(this._alert, this._form);
+    }
+    this._alert.textContent = this._error || "";
+    this._alert.style.display = this._error ? "" : "none";
+    const c = this._config;
+    this._form.hass = this._hass;
+    this._form.schema = this._schema();
+    this._form.data = {
+      interval: 30,
+      size: "xlarge",
+      fit: "contain",
+      caption: true,
+      ken_burns: false,
+      ...c,
+      albums: frameAlbums(c.albums).map(String),
+      aspect_ratio: c.aspect_ratio ? String(c.aspect_ratio) : "auto",
+    };
+  }
+
+  _changed(value) {
+    const config = { ...this._config, ...value };
+    const albums = frameAlbums(value.albums);
+    if (albums.length) config.albums = albums;
+    else delete config.albums;
+    if (!value.aspect_ratio || value.aspect_ratio === "auto") delete config.aspect_ratio;
+    if (!value.entry || (this._galleries || []).length < 2) delete config.entry;
+    if (!value.ken_burns) delete config.ken_burns;
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+  }
+}
+
+if (!customElements.get("piwigo-frame-card-editor")) {
+  customElements.define("piwigo-frame-card-editor", PiwigoFrameCardEditor);
 }
 
 if (!customElements.get("piwigo-frame-card")) {

@@ -13,8 +13,16 @@ own, without the random photo entity.
 
 The card comes with the integration: Home Assistant loads it in every dashboard, so there is no resource to add.
 
-1. Edit a dashboard, **Add card**, and search for **Piwigo photo frame**.
-2. Pick the albums, how often the photo changes, and how it fits; save.
+1. Edit a dashboard, **Add card**, and search for **Piwigo photo frame**. The picker shows a preview with your
+   photos.
+2. The card's editor sets everything, no YAML needed: pick the **albums** by name from your gallery (with their
+   photo counts; leave it empty for every album), how often the photo changes, the photo size, the fit, the shape,
+   the caption and the slow zoom. With several galleries, it also asks which one.
+3. Save.
+
+<p align="center">
+  <img width="420" alt="The frame card's editor: an Albums field with two albums picked by name, then Seconds between photos, Photo size, Fit and Aspect ratio, and switches for the caption and the slow zoom." src="https://raw.githubusercontent.com/jcassar/ha-piwigo/main/images/screenshot_editor.png">
+</p>
 
 For a full-screen frame, put it alone in a view of type **Panel (single card)**, and leave the aspect ratio empty:
 it then fills the screen.
@@ -33,8 +41,8 @@ ken_burns: false     # true: a slow zoom on each photo
 entry: Piwigo (photos.example.com)   # only with several galleries: the gallery's title or config entry ID
 ```
 
-An album's ID is the number in its address in Piwigo: `index.php?/category/12` is album 12. The card's editor takes
-the IDs comma separated.
+In YAML, an album is given by its ID: the number in its address in Piwigo (`index.php?/category/12` is album 12).
+`aspect_ratio: auto` is the same as leaving it out.
 
 **Size.** `xlarge` suits most tablets; pick `xxlarge` or larger for a TV or a 4K screen. Larger sizes take longer to
 load, and Piwigo makes each size the first time it is asked for, so the first photos can be slow.

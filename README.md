@@ -37,7 +37,8 @@ CC0, from Unsplash via Wikimedia Commons.)</sub></p>
 **🎞️ A photo frame on any dashboard.** The *Piwigo photo frame* card shows random photos of the albums you choose,
 a new one every few seconds or minutes, with a cross-fade, and their name, date and album. Tap for the next one,
 or the one before; a slow zoom if you like. Each photo is loaded before it shows, so it never appears half drawn.
-In a panel view it fills a wall tablet's screen. It comes with the integration: nothing to add by hand.
+In a panel view it fills a wall tablet's screen. It comes with the integration, and its editor sets everything,
+albums picked by name: no YAML, nothing to add by hand.
 [The frame card](https://github.com/jcassar/ha-piwigo/blob/main/docs/frame-card.md)
 
 <p align="center">
