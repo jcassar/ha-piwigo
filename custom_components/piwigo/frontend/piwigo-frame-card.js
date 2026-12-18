@@ -353,7 +353,7 @@ class PiwigoFrameCard extends HTMLElement {
 }
 
 const FRAME_RATIOS = [
-  { value: "auto", label: "Auto: fill its place (4:3 in a masonry view)" },
+  { value: "auto", label: "Auto" },
   { value: "16:9", label: "16:9 (wide)" },
   { value: "4:3", label: "4:3" },
   { value: "3:2", label: "3:2" },
@@ -378,7 +378,7 @@ const FRAME_HELPERS = {
   interval: "From 5 seconds to a day.",
   size: "xlarge suits most tablets; xxlarge or larger for a TV.",
   fit: "Whole photo shows it all on a blurred copy of itself; Fill the card crops it.",
-  aspect_ratio: "Another ratio, such as 21:9, can be set in YAML.",
+  aspect_ratio: "Auto fills its place: a panel, a section's rows (4:3 elsewhere). Another ratio, such as 21:9, can be set in YAML.",
 };
 
 /** The frame card's visual editor: Home Assistant's ha-form, with the gallery's albums to pick by name. */
