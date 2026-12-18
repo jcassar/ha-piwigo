@@ -378,7 +378,7 @@ const FRAME_HELPERS = {
   interval: "From 5 seconds to a day.",
   size: "xlarge suits most tablets; xxlarge or larger for a TV.",
   fit: "Whole photo shows it all on a blurred copy of itself; Fill the card crops it.",
-  aspect_ratio: "Type another ratio, such as 21:9, if you need one.",
+  aspect_ratio: "Another ratio, such as 21:9, can be set in YAML.",
 };
 
 /** The frame card's visual editor: Home Assistant's ha-form, with the gallery's albums to pick by name. */
@@ -447,13 +447,19 @@ class PiwigoFrameCardEditor extends HTMLElement {
               },
             },
           },
-          { name: "aspect_ratio", selector: { select: { mode: "dropdown", custom_value: true, options: FRAME_RATIOS } } },
+          { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: this._ratios() } } },
         ],
       },
       { name: "caption", selector: { boolean: {} } },
       { name: "ken_burns", selector: { boolean: {} } },
     );
     return schema;
+  }
+
+  /** The usual ratios, and the card's own when YAML gave another (such as 21:9), so the editor keeps it. */
+  _ratios() {
+    const own = this._config?.aspect_ratio ? String(this._config.aspect_ratio) : "auto";
+    return FRAME_RATIOS.some((r) => r.value === own) ? FRAME_RATIOS : [...FRAME_RATIOS, { value: own, label: own }];
   }
 
   _render() {

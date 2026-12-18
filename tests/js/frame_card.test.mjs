@@ -28,6 +28,8 @@ ok(JSON.stringify(cfg.albums) === "[61]" && !("aspect_ratio" in cfg) && !("ken_b
 e._changed({ ...e._form.data, albums: [], aspect_ratio: "21:9" });
 cfg = e.events.at(-1).detail.config;
 ok(!("albums" in cfg) && cfg.aspect_ratio === "21:9", "no albums -> every album; custom ratio kept");
+e.setConfig(cfg);
+ok(e._schema()[1].schema.find((s) => s.name === "aspect_ratio").selector.select.options.some((o) => o.value === "21:9"), "a YAML ratio stays in the list");
 const c = new Card();
 c.setConfig({ aspect_ratio: "auto", albums: [8, 61] }); ok(c._config.aspect_ratio === undefined, "card accepts aspect_ratio: auto");
 c.setConfig(cfg); ok(c._config.aspect_ratio === "21:9", "card accepts the editor's config");
